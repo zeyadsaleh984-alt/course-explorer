@@ -1,0 +1,15 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Inter", sans-serif;
+  background-color: #0b1120;
+  color: #f1f5f9;
+}
+
+button {
+  cursor: pointer;
+}
