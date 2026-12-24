@@ -4,6 +4,14 @@ function CourseCard(props) {
       <div className="course-image-container">
         <img src={props.image} alt={props.title} className="course-image" />
 
+        <button
+          type="button"
+          className={`favorite-button ${props.isFavorite ? "active" : ""}`}
+          onClick={props.onToggleFavorite}
+        >
+          {props.isFavorite ? "❤️" : "🤍"}
+        </button>
+
         <span className="course-category">{props.category}</span>
       </div>
 
@@ -17,7 +25,13 @@ function CourseCard(props) {
         <div className="course-footer">
           <span className="course-price">${props.price}</span>
 
-          <button className="course-button">View Course</button>
+          <button
+            type="button"
+            className="course-button"
+            onClick={props.onView}
+          >
+            View course
+          </button>
         </div>
       </div>
     </div>
