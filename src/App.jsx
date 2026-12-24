@@ -1,159 +1,316 @@
-import CourseCard from "./components/coursecard";
-import "./App.css";
+import { useState, useEffect } from "react";
+import {
+  Routes,
+  Route,
+  useNavigate,
+  useLocation,
+  Navigate,
+} from "react-router";
 
-const courses = [
-  {
-    id: 1,
-    title: "React JS",
-    description: "Learn React from zero",
-    category: "Frontend",
-    price: 25,
-    instructor: "Osama Elzero",
-    image: "images/react-course.png",
-  },
-  {
-    id: 2,
-    title: "Python",
-    description: "Learn Python programming",
-    category: "Programming",
-    price: 20,
-    instructor: "Ahmed",
-    image: "images/python-course.png",
-  },
-  {
-    id: 3,
-    title: "JavaScript",
-    description: "Learn JavaScript",
-    category: "Frontend",
-    price: 15,
-    instructor: "Dr.Osama",
-    image: "images/javascript-course.png",
-  },
-  {
-    id: 4,
-    title: "Git & GitHub",
-    description: "Learn Git and GitHub",
-    category: "DevOps",
-    price: 30,
-    instructor: "Eng.Ziad",
-    image: "images/git&github-course.png",
-  },
-  {
-    id: 5,
-    title: "c++",
-    description: "Learn c++ programming",
-    category: "Programming",
-    price: 40,
-    instructor: "Eng.Mohamed",
-    image: "images/c++-course.png",
-  },
+import Home from "./pages/Home";
+import CourseDetails from "./pages/CourseDetails";
+import Favorites from "./pages/Favorites";
+import Register from "./pages/Register";
+import Profile from "./pages/Profile";
+import Login from "./pages/login";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
-  {
-    id: 6,
-    title: "SQL",
-    description: "Learn SQL programming",
-    category: "Database",
-    price: 35,
-    instructor: "Dr.Mohamed",
-    image: "images/SQL-course.png",
-  },
-  {
-    id: 7,
-    title: "Nods.js",
-    description: "Learn Node.js programming",
-    category: "Backend",
-    price: 40,
-    instructor: "Eng.Mohamed",
-    image: "images/nodsjs-course.png",
-  },
-  {
-    id: 8,
-    title: "Html & CSS",
-    description: "Learn Html and CSS programming",
-    category: "Frontend",
-    price: 30,
-    instructor: "Eng.Mohamed",
-    image: "images/html-css-course.png",
-  },
-];
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [token, setToken] = useState(() => localStorage.getItem("token") || "");
+
+  const [user, setUser] = useState(null);
+  const [userLoading, setUserLoading] = useState(false);
+
+  const isLoggedIn = Boolean(token);
+
+  const [favorites, setFavorites] = useState([]);
+
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem("theme") || "dark";
+  });
+
+  function handleAuthSuccess(newToken, newUser) {
+    localStorage.setItem("token", newToken);
+    localStorage.setItem("user", JSON.stringify(newUser));
+
+    setToken(newToken);
+    setUser(newUser);
+  }
+
+  function handleUserUpdate(updatedUser) {
+    setUser(updatedUser);
+    localStorage.setItem("user", JSON.stringify(updatedUser));
+  }
+  function handleLogout() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    setToken("");
+    setUser(null);
+    setFavorites([]);
+
+    navigate("/");
+  }
+
+  // Fetch User Account
+  useEffect(() => {
+    async function fetchUser() {
+      if (!token) {
+        setUser(null);
+        return;
+      }
+
+      setUserLoading(true);
+
+      try {
+        const response = await fetch("http://localhost:3000/api/auth/me", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            handleLogout();
+          }
+
+          throw new Error("Failed to load account information");
+        }
+
+        const data = await response.json();
+        setUser(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setUserLoading(false);
+      }
+    }
+
+    fetchUser();
+  }, [token]);
+
+  // Fetch Courses
+  useEffect(() => {
+    async function fetchCourses() {
+      try {
+        const response = await fetch(
+          "http://localhost:3000/api/courses?limit=50",
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch courses");
+        }
+
+        const data = await response.json();
+        setCourses(data.courses);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchCourses();
+  }, []);
+
+  // Fetch Favorites
+  useEffect(() => {
+    async function fetchFavorites() {
+      if (!token) {
+        setFavorites([]);
+        return;
+      }
+
+      try {
+        const response = await fetch("http://localhost:3000/api/favorites", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch favorites");
+        }
+
+        const data = await response.json();
+        setFavorites(data.map((course) => course.id));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchFavorites();
+  }, [token]);
+
+  // Theme
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("theme", theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    setTheme((prevTheme) => (prevTheme === "dark" ? "light" : "dark"));
+  }
+
+  // Toggle Favorite
+  async function toggleFavorite(courseId) {
+    if (!token) {
+      navigate("/login", {
+        state: {
+          from: location.pathname + location.search,
+        },
+      });
+
+      return;
+    }
+
+    const isFavorite = favorites.includes(courseId);
+
+    try {
+      const response = await fetch(
+        `http://localhost:3000/api/favorites/${courseId}`,
+        {
+          method: isFavorite ? "DELETE" : "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to update favorite");
+      }
+
+      setFavorites((prevFavorites) => {
+        if (isFavorite) {
+          return prevFavorites.filter((id) => id !== courseId);
+        }
+
+        return [...prevFavorites, courseId];
+      });
+    } catch (err) {
+      console.error(err);
+      alert(err.message);
+    }
+  }
+
+  if (loading) {
+    return <h2>Loading courses...</h2>;
+  }
+
+  if (error) {
+    return <h2>Error: {error}</h2>;
+  }
+
   return (
-    <div className="app">
-      <nav className="navbar">
-        <div className="logo">
-          Course<span>Hub</span>
-        </div>
+    <Routes>
+      {/* Home */}
+      <Route
+        path="/"
+        element={
+          <Home
+            courses={courses}
+            favorites={favorites}
+            toggleFavorite={toggleFavorite}
+            theme={theme}
+            toggleTheme={toggleTheme}
+            isLoggedIn={isLoggedIn}
+            handleLogout={handleLogout}
+            user={user}
+            userLoading={userLoading}
+          />
+        }
+      />
 
-        <div className="nav-links">
-          <a href="#">Home</a>
-          <a href="#courses">Courses</a>
-          <a href="#offers">Offers</a>
-        </div>
+      {/* Course Details */}
+      <Route
+        path="/courses/:id"
+        element={
+          <CourseDetails
+            courses={courses}
+            favorites={favorites}
+            toggleFavorite={toggleFavorite}
+          />
+        }
+      />
 
-        <button className="nav-button">Get Started</button>
-      </nav>
+      {/* Login */}
+      <Route
+        path="/login"
+        element={
+          isLoggedIn ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Login onAuthSuccess={handleAuthSuccess} />
+          )
+        }
+      />
 
-      <section className="hero">
-        <div className="hero-content">
-          <span className="hero-label">Learn. Build. Grow.</span>
+      {/* Register */}
+      <Route
+        path="/register"
+        element={
+          isLoggedIn ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Register onAuthSuccess={handleAuthSuccess} />
+          )
+        }
+      />
 
-          <h1>
-            Unlock Your
-            <span> Learning Journey</span>
-          </h1>
-
-          <p>
-            Discover high-quality courses and develop the skills you need to
-            build your future.
-          </p>
-
-          <a href="#courses" className="hero-button">
-            Explore Courses
-          </a>
-        </div>
-
-        <div className="hero-decoration">
-          <div className="hero-card">
-            <span>🚀</span>
-            <h3>Start Learning</h3>
-            <p>Your future starts here</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="courses-section" id="courses">
-        <div className="section-heading">
-          <span>OUR COURSES</span>
-          <h2>Explore Popular Courses</h2>
-          <p>Choose your path and start learning today.</p>
-        </div>
-
-        <div className="courses-container">
-          {courses.map((course) => (
-            <CourseCard
-              key={course.id}
-              title={course.title}
-              description={course.description}
-              category={course.category}
-              price={course.price}
-              instructor={course.instructor}
-              image={course.image}
+      {/* Profile */}
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute isLoggedIn={isLoggedIn}>
+            <Profile
+              user={user}
+              theme={theme}
+              toggleTheme={toggleTheme}
+              isLoggedIn={isLoggedIn}
+              handleLogout={handleLogout}
+              onUserUpdate={handleUserUpdate}
             />
-          ))}
-        </div>
-      </section>
+          </ProtectedRoute>
+        }
+      />
 
-      <section className="offer-section" id="offers">
-        <div>
-          <span>LIMITED OFFER</span>
-          <h2>Upgrade Your Skills Today!</h2>
-          <p>Get access to amazing courses and special offers.</p>
-        </div>
+      {/* Forgot Password */}
+      <Route path="/forgot-password" element={<ForgotPassword />} />
 
-        <button className="offer-button">Discover Offers</button>
-      </section>
-    </div>
+      {/* Reset Password */}
+      <Route path="/reset-password" element={<ResetPassword />} />
+
+      {/* Favorites */}
+      <Route
+        path="/favorites"
+        element={
+          <ProtectedRoute isLoggedIn={isLoggedIn}>
+            <Favorites
+              courses={courses}
+              favorites={favorites}
+              toggleFavorite={toggleFavorite}
+              theme={theme}
+              toggleTheme={toggleTheme}
+              isLoggedIn={isLoggedIn}
+              handleLogout={handleLogout}
+              user={user}
+              userLoading={userLoading}
+            />
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
   );
 }
 
