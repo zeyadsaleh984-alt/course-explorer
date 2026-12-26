@@ -202,6 +202,21 @@ router.post("/forgot-password", async (req, res) => {
 
     const resetLink = `${frontendUrl}/reset-password?token=${encodeURIComponent(resetToken)}`;
 
+    let resetUrlHostname = null;
+    try {
+      resetUrlHostname = new URL(resetLink).hostname;
+    } catch {
+      // Keep diagnostics from changing the existing email flow for invalid URLs.
+    }
+
+    console.info("Password reset URL diagnostic", {
+      NODE_ENV: process.env.NODE_ENV ?? null,
+      FRONTEND_URL_exists: Boolean(process.env.FRONTEND_URL),
+      FRONTEND_URL_matches_production:
+        process.env.FRONTEND_URL === "https://course-explorer-chi.vercel.app",
+      reset_url_hostname: resetUrlHostname,
+    });
+
     try {
       await sendEmail({
         to: normalizedEmail,
