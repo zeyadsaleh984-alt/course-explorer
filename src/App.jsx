@@ -18,6 +18,7 @@ import ResetPassword from "./pages/ResetPassword";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import { apiUrl } from "./api";
+import { Analytics } from "@vercel/analytics/react";
 
 function App() {
   const navigate = useNavigate();
@@ -36,9 +37,9 @@ function App() {
 
   const [favorites, setFavorites] = useState([]);
 
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem("theme") || "dark";
-  });
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("theme") || "dark",
+  );
 
   function handleAuthSuccess(newToken, newUser) {
     localStorage.setItem("token", newToken);
@@ -52,6 +53,7 @@ function App() {
     setUser(updatedUser);
     localStorage.setItem("user", JSON.stringify(updatedUser));
   }
+
   function handleLogout() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -209,90 +211,13 @@ function App() {
   }
 
   return (
-    <Routes>
-      {/* Home */}
-      <Route
-        path="/"
-        element={
-          <Home
-            courses={courses}
-            favorites={favorites}
-            toggleFavorite={toggleFavorite}
-            theme={theme}
-            toggleTheme={toggleTheme}
-            isLoggedIn={isLoggedIn}
-            handleLogout={handleLogout}
-            user={user}
-            userLoading={userLoading}
-          />
-        }
-      />
-
-      {/* Course Details */}
-      <Route
-        path="/courses/:id"
-        element={
-          <CourseDetails
-            courses={courses}
-            favorites={favorites}
-            toggleFavorite={toggleFavorite}
-          />
-        }
-      />
-
-      {/* Login */}
-      <Route
-        path="/login"
-        element={
-          isLoggedIn ? (
-            <Navigate to="/" replace />
-          ) : (
-            <Login onAuthSuccess={handleAuthSuccess} />
-          )
-        }
-      />
-
-      {/* Register */}
-      <Route
-        path="/register"
-        element={
-          isLoggedIn ? (
-            <Navigate to="/" replace />
-          ) : (
-            <Register onAuthSuccess={handleAuthSuccess} />
-          )
-        }
-      />
-
-      {/* Profile */}
-      <Route
-        path="/profile"
-        element={
-          <ProtectedRoute isLoggedIn={isLoggedIn}>
-            <Profile
-              user={user}
-              theme={theme}
-              toggleTheme={toggleTheme}
-              isLoggedIn={isLoggedIn}
-              handleLogout={handleLogout}
-              onUserUpdate={handleUserUpdate}
-            />
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Forgot Password */}
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-
-      {/* Reset Password */}
-      <Route path="/reset-password" element={<ResetPassword />} />
-
-      {/* Favorites */}
-      <Route
-        path="/favorites"
-        element={
-          <ProtectedRoute isLoggedIn={isLoggedIn}>
-            <Favorites
+    <>
+      <Routes>
+        {/* Home */}
+        <Route
+          path="/"
+          element={
+            <Home
               courses={courses}
               favorites={favorites}
               toggleFavorite={toggleFavorite}
@@ -303,10 +228,91 @@ function App() {
               user={user}
               userLoading={userLoading}
             />
-          </ProtectedRoute>
-        }
-      />
-    </Routes>
+          }
+        />
+
+        {/* Course Details */}
+        <Route
+          path="/courses/:id"
+          element={
+            <CourseDetails
+              courses={courses}
+              favorites={favorites}
+              toggleFavorite={toggleFavorite}
+            />
+          }
+        />
+
+        {/* Login */}
+        <Route
+          path="/login"
+          element={
+            isLoggedIn ? (
+              <Navigate to="/" replace />
+            ) : (
+              <Login onAuthSuccess={handleAuthSuccess} />
+            )
+          }
+        />
+
+        {/* Register */}
+        <Route
+          path="/register"
+          element={
+            isLoggedIn ? (
+              <Navigate to="/" replace />
+            ) : (
+              <Register onAuthSuccess={handleAuthSuccess} />
+            )
+          }
+        />
+
+        {/* Profile */}
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute isLoggedIn={isLoggedIn}>
+              <Profile
+                user={user}
+                theme={theme}
+                toggleTheme={toggleTheme}
+                isLoggedIn={isLoggedIn}
+                handleLogout={handleLogout}
+                onUserUpdate={handleUserUpdate}
+              />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Forgot Password */}
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+
+        {/* Reset Password */}
+        <Route path="/reset-password" element={<ResetPassword />} />
+
+        {/* Favorites */}
+        <Route
+          path="/favorites"
+          element={
+            <ProtectedRoute isLoggedIn={isLoggedIn}>
+              <Favorites
+                courses={courses}
+                favorites={favorites}
+                toggleFavorite={toggleFavorite}
+                theme={theme}
+                toggleTheme={toggleTheme}
+                isLoggedIn={isLoggedIn}
+                handleLogout={handleLogout}
+                user={user}
+                userLoading={userLoading}
+              />
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+
+      <Analytics />
+    </>
   );
 }
 
