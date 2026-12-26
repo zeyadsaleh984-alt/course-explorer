@@ -191,9 +191,16 @@ router.post("/forgot-password", async (req, res) => {
       [userId, tokenHash, expiresAt],
     );
 
-    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+    const defaultFrontendUrl =
+      process.env.NODE_ENV === "production"
+        ? "https://course-explorer-chi.vercel.app"
+        : "http://localhost:5173";
+    const frontendUrl = (process.env.FRONTEND_URL || defaultFrontendUrl).replace(
+      /\/+$/,
+      "",
+    );
 
-    const resetLink = `${frontendUrl}/reset-password?token=${resetToken}`;
+    const resetLink = `${frontendUrl}/reset-password?token=${encodeURIComponent(resetToken)}`;
 
     try {
       await sendEmail({
