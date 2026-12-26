@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
 import "../App.css";
 import "./Profile.css";
+import { apiUrl } from "../api";
 
 function Profile({
   user,
@@ -102,7 +103,7 @@ function Profile({
     setMessage("");
 
     try {
-      const response = await fetch("http://localhost:3000/api/auth/profile", {
+      const response = await fetch(apiUrl("/auth/profile"), {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,

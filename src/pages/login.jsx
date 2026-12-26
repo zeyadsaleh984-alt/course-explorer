@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router";
 import "./Login.css";
+import { apiUrl } from "../api";
 
 function Login({ onAuthSuccess }) {
   const navigate = useNavigate();
@@ -36,7 +37,7 @@ function Login({ onAuthSuccess }) {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:3000/api/auth/login", {
+      const response = await fetch(apiUrl("/auth/login"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

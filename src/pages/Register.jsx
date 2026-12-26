@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router";
 
 import "./Register.css";
+import { apiUrl } from "../api";
 
 function Register({ onAuthSuccess }) {
   const navigate = useNavigate();
@@ -32,7 +33,7 @@ function Register({ onAuthSuccess }) {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:3000/api/auth/register", {
+      const response = await fetch(apiUrl("/auth/register"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router";
 import "./ResetPassword.css";
+import { apiUrl } from "../api";
 
 function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -38,19 +39,16 @@ function ResetPassword() {
     setLoading(true);
 
     try {
-      const response = await fetch(
-        "http://localhost:3000/api/auth/reset-password",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            token,
-            password,
-          }),
+      const response = await fetch(apiUrl("/auth/reset-password"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({
+          token,
+          password,
+        }),
+      });
 
       const data = await response.json();
 

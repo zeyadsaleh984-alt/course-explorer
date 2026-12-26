@@ -17,6 +17,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 
 import ProtectedRoute from "./components/ProtectedRoute";
+import { apiUrl } from "./api";
 
 function App() {
   const navigate = useNavigate();
@@ -73,7 +74,7 @@ function App() {
       setUserLoading(true);
 
       try {
-        const response = await fetch("http://localhost:3000/api/auth/me", {
+        const response = await fetch(apiUrl("/auth/me"), {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -103,9 +104,7 @@ function App() {
   useEffect(() => {
     async function fetchCourses() {
       try {
-        const response = await fetch(
-          "http://localhost:3000/api/courses?limit=50",
-        );
+        const response = await fetch(apiUrl("/courses?limit=50"));
 
         if (!response.ok) {
           throw new Error("Failed to fetch courses");
@@ -132,7 +131,7 @@ function App() {
       }
 
       try {
-        const response = await fetch("http://localhost:3000/api/favorites", {
+        const response = await fetch(apiUrl("/favorites"), {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -177,15 +176,12 @@ function App() {
     const isFavorite = favorites.includes(courseId);
 
     try {
-      const response = await fetch(
-        `http://localhost:3000/api/favorites/${courseId}`,
-        {
-          method: isFavorite ? "DELETE" : "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetch(apiUrl(`/favorites/${courseId}`), {
+        method: isFavorite ? "DELETE" : "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       if (!response.ok) {
         throw new Error("Failed to update favorite");
